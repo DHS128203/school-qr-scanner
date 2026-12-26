@@ -11,7 +11,9 @@ body{margin:0;padding:18px;background:#f1f5f9;font-family:Arial,sans-serif;color
 .container{max-width:550px;margin:auto;padding:22px;background:#fff;border-radius:15px;box-shadow:0 4px 20px #0001}
 h2{text-align:center;color:#166534}
 .subtitle{text-align:center;color:#64748b;font-size:14px}
-#reader{width:calc(100% - 50px);max-width:500px;margin:18px auto;overflow:hidden}
+#reader{position:relative;width:calc(100% - 50px);max-width:500px;aspect-ratio:3/4;max-height:420px;min-height:240px;margin:18px auto;overflow:hidden;border-radius:10px;background:#000;isolation:isolate}
+#reader video{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important}
+#reader canvas{position:absolute!important;inset:0!important;max-width:100%!important;max-height:100%!important;pointer-events:none}
 label{display:block;margin:14px 0 6px;font-weight:700}
 input,select{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px}
 .camera-choice{margin:12px 0}
@@ -85,6 +87,7 @@ let changingCamera = false;
 const qrInput = document.getElementById("qr");
 const formNoRollInput = document.getElementById("formNoRoll");
 const cameraSelect = document.getElementById("cameraSelect");
+const readerElement = document.getElementById("reader");
 const startBtn = document.getElementById("startBtn");
 const stopBtn = document.getElementById("stopBtn");
 const saveBtn = document.getElementById("saveBtn");
@@ -169,6 +172,17 @@ function handleQrDetected(decodedText) {
   formNoRollInput.focus();
 }
 
+// Remove any leftover video/canvas nodes before creating a new scanner.
+// This prevents stacked preview layers after a failed start or camera switch.
+async function cleanupScanner(clearReader = true) {
+  if (scanner) {
+    try { await scanner.stop(); } catch (_) {}
+    try { await scanner.clear(); } catch (_) {}
+  }
+  scanner = null;
+  if (clearReader && readerElement) readerElement.replaceChildren();
+}
+
 async function startCamera() {
   if (cameraRunning || imageScanBusy) return;
 
@@ -182,6 +196,8 @@ async function startCamera() {
     }
 
     await refreshCameraList();
+
+    await cleanupScanner(true);
 
     const cameraId = selectedCameraId;
     const scanConfig = {
@@ -217,9 +233,7 @@ async function startCamera() {
       );
     } catch (resolutionError) {
       console.warn("Preferred camera resolution unavailable; using default:", resolutionError);
-      try {
-        await scanner.clear();
-      } catch (_) {}
+      await cleanupScanner(true);
       scanner = new Html5Qrcode("reader", {
         formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
         verbose: false
@@ -233,8 +247,8 @@ async function startCamera() {
     setCameraStatus("● Camera চালু আছে — Continuous Scan");
     showMessage("Camera চালু হয়েছে। QR Code দেখান।", "success");
   } catch (error) {
+    await cleanupScanner(true);
     cameraRunning = false;
-    scanner = null;
     startBtn.disabled = false;
     stopBtn.disabled = true;
     setCameraStatus("Camera বন্ধ");
@@ -243,21 +257,8 @@ async function startCamera() {
 }
 
 async function stopCamera() {
-  if (scanner && cameraRunning) {
-    try {
-      await scanner.stop();
-    } catch (error) {
-      console.warn("Camera stop:", error);
-    }
-    try {
-      await scanner.clear();
-    } catch (error) {
-      console.warn("Scanner clear:", error);
-    }
-  }
-
+  await cleanupScanner(true);
   cameraRunning = false;
-  scanner = null;
   startBtn.disabled = false;
   stopBtn.disabled = true;
   setCameraStatus("Camera বন্ধ");
@@ -315,10 +316,12 @@ async function scanImage(event) {
     formNoRollInput.value = "";
     showMessage("ছবি থেকে QR Code Scan হয়েছে। Form No / Roll লিখে Save করুন।", "success");
     await imageScanner.clear();
+    if (readerElement) readerElement.replaceChildren();
     formNoRollInput.focus();
   } catch (error) {
     showMessage("ছবিতে QR Code পাওয়া যায়নি। পরিষ্কার ছবি ব্যবহার করুন।", "error");
   } finally {
+    if (readerElement && !restartCamera) readerElement.replaceChildren();
     event.target.value = "";
     imageScanBusy = false;
     if (restartCamera) await startCamera();
@@ -361,7 +364,7 @@ async function saveData() {
     qrInput.value = "";
     formNoRollInput.value = "";
     showMessage(
-      "অনুরোধ পাঠানো হয়েছেে সংরক্ষণ নিশ্চিত ।",
+      "অনুরোধ পাঠানো হয়েছে। Google Sheet-এর নতুন Row দেখে সংরক্ষণ নিশ্চিত করুন।",
       "info"
     );
     if (cameraRunning) {
