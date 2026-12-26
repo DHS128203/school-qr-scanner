@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>School QR FormNo/Roll Scanner</title>
+  <title>School QR FormNo/Roll Scanner - Compact Scan Area V5.1</title>
   <link rel="preconnect" href="https://unpkg.com">
   <style>
 *{box-sizing:border-box}
@@ -11,8 +11,8 @@ body{margin:0;padding:18px;background:#f1f5f9;font-family:Arial,sans-serif;color
 .container{max-width:550px;margin:auto;padding:22px;background:#fff;border-radius:15px;box-shadow:0 4px 20px #0001}
 h2{text-align:center;color:#166534}
 .subtitle{text-align:center;color:#64748b;font-size:14px}
-#reader{position:relative;width:calc(100% - 50px);max-width:500px;aspect-ratio:3/4;max-height:420px;min-height:240px;margin:18px auto;overflow:hidden;border-radius:10px;background:#000;isolation:isolate}
-#reader video{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important}
+#reader{position:relative;width:min(100%,220px);height:220px;max-width:220px;max-height:220px;min-height:0;aspect-ratio:1/1;margin:10px auto;overflow:hidden;border-radius:10px;background:#000;isolation:isolate}
+#reader video{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:cover!important}
 #reader canvas{position:absolute!important;inset:0!important;max-width:100%!important;max-height:100%!important;pointer-events:none}
 label{display:block;margin:14px 0 6px;font-weight:700}
 input,select{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px}
@@ -66,7 +66,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 // Performance tuning values. Adjust these in one place if a device needs tuning.
 const SCAN_SETTINGS = Object.freeze({
   scanFps: 15,          // QR decode attempts per second (not camera video FPS).
-  qrBoxRatio: 0.65,     // Smaller scan region reduces the pixels analysed.
+  qrBoxRatio: 0.85,     // Keeps the scan box at its previous 170px maximum in the compact preview.
   qrBoxMin: 120,
   qrBoxMax: 170,
   cameraWidth: 640,     // Preferred capture size; browser may choose another size.
@@ -364,7 +364,7 @@ async function saveData() {
     qrInput.value = "";
     formNoRollInput.value = "";
     showMessage(
-      "অনুরোধ পাঠানো সফল হয়েছে।।",
+      "অনুরোধ পাঠানো হয়েছে। Google Sheet-এর নতুন Row দেখে সংরক্ষণ নিশ্চিত করুন।",
       "info"
     );
     if (cameraRunning) {
